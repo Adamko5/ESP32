@@ -45,7 +45,17 @@ void loop() {
   }
 
   // Jamming is active - call jam() in a non-blocking way and check for stop
-  if (millis() > nextJamMs) {
+  
+  // Check timeout via Jammer's method (sets jamming=false when expired)
+  jammer.checkTimeout();
+  
+  // If jamming ended due to timeout, call stop before returning to wait branch
+  if (!jammer.isJamming()) {
+    jammer.stop();
+    return;
+  }
+
+  if (millis() > jammer.getNextJamMs()) {
     jammer.jam();
   }
   
@@ -63,14 +73,6 @@ void loop() {
     }
   }
   
-  // 30 second auto-stop timeout check
-  static unsigned long jamStartMs = millis();
-  if (millis() - jamStartMs > 30 * 1000UL) {
-    Serial.println("\n--- Auto-stop after 30s ---");
-    jammer.stop();
-    return;
-  }
-
   delay(50);
 }
 

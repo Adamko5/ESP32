@@ -23,9 +23,14 @@ class Jammer {
   void startJamming(uint8_t numTransceivers);
   void stop();
   bool isJamming() const { return jamming; }
+  
+  // Accessors for non-blocking jam loop
+  uint32_t getNextJamMs() const { return nextJamMs; }
 
   // Non-blocking transmission burst (called repeatedly)
   void jam();
+  
+  void checkTimeout();
 
   // Generate random channel in range
   uint8_t getRandomChannel() const;
@@ -41,6 +46,7 @@ class Jammer {
     int numTransceivers = 0;
     bool jamming = false;
 
-    // Non-blocking transmission loop variables
+    // Non-blocking transmission loop variables  
     volatile uint32_t nextJamMs = 0;
+    volatile uint32_t timeoutMs = 0;  // Track when to auto-stop (30s from start)
 };

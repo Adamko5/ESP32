@@ -67,10 +67,14 @@ void Jammer::startJamming(uint8_t numTransceivers) {
   
   // Schedule first jam burst in 50ms to give setup time
   nextJamMs = millis() + 50UL;
+  timeoutMs = millis() + (30 * 1000UL);  // Set 30s auto-stop timer
 }
 
 void Jammer::stop() {
   jamming = false;
+  
+  // Reset timeout when stopping
+  timeoutMs = 0;
   
   // Immediately shut down all transceivers
   for (uint8_t i = 0; i < numTransceivers; ++i) {
@@ -89,5 +93,14 @@ void Jammer::jam() {
     }
     // Schedule next burst
     nextJamMs = millis() + JamDurationMs;
+  }
+}
+
+void Jammer::checkTimeout() {
+  if (!jamming) return;
+  
+  if (timeoutMs <= millis()) {
+    // Timeout expired - set jamming to false so main loop can handle stop
+    jamming = false;
   }
 }
