@@ -22,7 +22,7 @@ bool WifiScanner::poll() {
 
 int WifiScanner::readAccessPoints(AccessPoint* networks, int capacity) const {
   int count = 0;
-  for (int i = 0; i < resultCount && i <= UINT8_MAX && count < capacity; ++i) {
+  for (int i = 0; i < resultCount && count < capacity; ++i) {
     const uint8_t* bssid = WiFi.BSSID(i);
     String name = WiFi.SSID(i);
     if (!bssid || name.isEmpty()) continue;
@@ -36,7 +36,7 @@ int WifiScanner::readAccessPoints(AccessPoint* networks, int capacity) const {
 }
 
 std::optional<int16_t> WifiScanner::readRssi(const uint8_t (&targetBssid)[6]) const {
-  for (int i = 0; i < resultCount && i <= UINT8_MAX; ++i) {
+  for (int i = 0; i < resultCount; ++i) {
     const uint8_t* bssid = WiFi.BSSID(i);
     if (bssid && std::memcmp(bssid, targetBssid, sizeof(targetBssid)) == 0) {
       return static_cast<int16_t>(WiFi.RSSI(i));

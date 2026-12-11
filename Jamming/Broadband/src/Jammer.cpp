@@ -7,9 +7,10 @@
 
 void Jammer::begin() {
   // Initialize all transceiver objects with their respective pin configurations
+  // Correct wiring for ESP32-WROOM-32 with 5× nRF24L01+ modules
   for (int i = 0; i < Jammer::MaxTransceivers; ++i) {
     uint8_t clk = SPI_SCK_BASE + (i % 2);  // Alternate between pins 18 and 19
-    uint8_t ce = SPI_CS_0 + i;              // CS pins 5,6,7,44,13
+    uint8_t ce = CE_PINS[i];                // Hardware-mapped CE pin assignments
     
     transceivers[i].begin(SPI_MOSI_PIN, clk, ce);
   }
@@ -29,7 +30,7 @@ void Jammer::sendNoise(uint8_t txIndex, uint8_t channel) {
   memset(noise, 0xFF, sizeof(noise));
 
   // Use channel-specific seed to create different noise patterns per transceiver
-  uint32_t seed = (static_cast<uint32_t>(channel) << 16) | tx.cePin;
+  uint32_t seed = (static_cast<uint32_t>(channel) << 16) | tx.getCePin();
   
   // Generate pseudo-random noise for each byte position
   for (int i = 0; i < sizeof(noise); ++i) {

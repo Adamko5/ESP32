@@ -2,11 +2,11 @@
 
 #include <cstdint>
 
+// SPI pin definitions for ESP32-WROOM-32 with multiple nRF24L01+ transceivers
 #define SPI_SCK_BASE 18
 #define SPI_MOSI_PIN 23
-#define SPI_CS_0 5
-#define SPI_CS_1 6
-#define SPI_CS_2 7
+// CE pin assignments (per hardware wiring diagram): 5,6,7,44,13
+static const uint8_t CE_PINS[] = {5, 6, 7, 44, 13};
 
 class NrfTransceiver {
  public:
@@ -24,6 +24,12 @@ class NrfTransceiver {
   // Set the operating frequency channel (1-25 for 2.4 GHz ISM band)
   void setChannel(uint8_t channel);
   void continueTx();
+
+ public:
+  // Pin accessors (needed by Jammer for noise generation)
+  uint8_t getMosiPin() const { return mosiPin; }
+  uint8_t getClkPin() const { return clkPin; }
+  uint8_t getCePin() const { return cePin; }
 
  private:
   uint8_t mosiPin = -1;

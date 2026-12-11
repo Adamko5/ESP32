@@ -54,7 +54,6 @@ void NrfTransceiver::setChannel(uint8_t channel) {
   
   for (size_t byteIdx = 0; byteIdx < sizeof(freqData); ++byteIdx) {
     for (size_t bit = 7; bit >= 0; --bit) {
-      pinMode(mosiPin, OUTPUT);
       digitalWrite(mosiPin, (freqData[byteIdx] >> bit) & 1);
       digitalWrite(clkPin, HIGH);
       delayMicroseconds(5);
@@ -74,7 +73,6 @@ void NrfTransceiver::sendPacket(const void* data, size_t len) {
   if (!mosiPin || !clkPin || !running) return;
   
   for (size_t i = 0; i < len; ++i) {
-    pinMode(mosiPin, OUTPUT);
     digitalWrite(mosiPin, ((const uint8_t*)data)[i]);
     
     digitalWrite(clkPin, HIGH);
