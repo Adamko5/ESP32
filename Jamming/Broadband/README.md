@@ -8,39 +8,79 @@ TBD general theory
 
 ### Components
 
-- Microcontroller 
+- Microcontroller
   - Controls how and what signals to blast
 
-- Transceivers 
+- Transceivers
   - Fckin blasts signal :))
   - Ideally make the code with with a set number of them so each one doesnt jam the same channels.
     - Soo the code should have hardcoded amount i guess?
+
+### Config
+
+- Set **JAMMERS_COUNT** in PlatformIO.ini build_flags (1-5)
+  - **1** — Safe for living room, one channel at a time
+  - **2** — Small room / office, minimal overlap
+  - **3** — Medium apartment / small testing area
+  - **4-5** — Large space or outside testing
+- Change at runtime via Serial: type `a`, enter new count (1-current max)
 
 ### Build
 
 1. **Breadboard** with **Power Module**
 2. Mount **ESP32-WROOM-32** on breadboard
-3. Wire **switch** to power rail
-4. Connect **5× nRF24L01+** (PA/LNA) via SPI
-   - One MOSI, one CLK, one CE each
-   - All CSN tied together
-5. Connect **SSD1306 OLED** for status
-6. Ground all components together
+3. Wire **5× nRF24L01+** (PA/LNA) via SPI
+   - Share MOSI(23), CLK(18/19)
+   - Each has own CE(5,6,7,44,13)
+4. Wire **switch** to power rail
+5. Connect **SSD1306 OLED** (optional status)
 
 ---
 
 ### Code
 
-- Set up code to control how many nRFs blast
-- Each transceiver gets unique channel(s)
-- Microcontroller generates noise across frequency range
-- Random burst timing and patterns
+- Set JAMMERS_COUNT in PlatformIO.ini build_flags (1-5)
+  - 1 — Safe for living room, one channel at a time
+  - 2 — Small room / office, minimal overlap
+  - 3 — Medium apartment / small testing area
+  - 4-5 — Large space or outside testing
+- Change at runtime via Serial: type `a`, enter new count (1-current max)
+- Jammer controls how many nRFs blast simultaneously
+- Read JAMMERS_COUNT from platform config
+- Each transceiver gets unique random channel(s)
+- Microcontroller generates noise bursts across 2.4 GHz
+- Random timing and patterns avoid predictability
 
 ---
 
 ## Test
 
-1. Power on, verify OLED shows status
-2. Listen for continuous white noise
-3. Use Wi-Fi analyzer app to see signal interference
-4. Check coverage area with handheld device
+### Start
+
+```bash
+pio run --monitor
+```
+
+Then in Serial monitor:
+- Type `s` to start jamming
+- Or wait 3 seconds for auto-start
+
+### Commands
+
+- **s/S** — Start jamming
+- **a/A** — Change active transceiver count (enter 1-current max)
+- **c/C** — Show current status and channels
+- **h/?** — Print help
+- Any other key during countdown cancels start
+
+### Auto-stop
+
+After 30 seconds, auto-stops. Press `s` to restart.
+
+---
+
+## TODO
+
+1. Analyze if this can be done without the transcievers at least somewhat well (like 2 meters of MULTIBAND are enbough!). Range can be low, but reliabiltiy and fucntion across bands no!
+   - Basically want code that does this on a simple standalone ESP
+2. 
