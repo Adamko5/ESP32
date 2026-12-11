@@ -69,13 +69,13 @@ Then in Serial monitor:
 
 - **s/S** — Start jamming
 - **a/A** — Change active transceiver count (enter 1-current max)
-- **c/C** — Show current status and channels
+- **c/C** — Show the configured maximum and measurement availability
 - **h/?** — Print help
 - Any other key during countdown cancels start
 
 ### Auto-stop
 
-After 30 seconds, auto-stops. Press `s` to restart.
+The current firmware does not enforce the 30-second cutoff. The serial stop handler and timer are both blocked by the transmit loop.
 
 ---
 

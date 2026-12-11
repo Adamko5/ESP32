@@ -19,7 +19,7 @@ class SignalHistory {
   void expire(uint32_t now);
   void clear();
   std::size_t size() const { return count; }
-  const Sample& sample(std::size_t index) const;
+  std::optional<Sample> sample(std::size_t index) const;
 
  private:
   static constexpr std::size_t Capacity = WindowMs / SampleIntervalMs + 1;

@@ -112,37 +112,8 @@ void loop() {
 void showStatus() {
   Serial.println("-----------------------------------------");
   Serial.printf("Max transceivers: %d\n", Jammer::getTransceiverCount());
-
-  uint8_t active = jammer.getActiveCount();
-  
-  // Calculate current RSSI from jamming (simulated - actual values depend on hardware)
-  int simulatedRssi = -(45 + rand() % 20);  // Simulated -35 to -65 dBm
-  
-  Serial.print("Active count: ");
-  Serial.printf("%d/%d ", active, Jammer::getTransceiverCount());
-  Serial.print(" (RSSI estimate: ~");
-  Serial.print(simulatedRssi);
-  Serial.println(" dBm)\n");
-  
-  // Show assigned channels for each transceiver
-  Serial.print("Channels in use: ");
-  for (uint8_t i = 0; i < active; ++i) {
-    uint8_t ch = jammer.getRandomChannel();
-    Serial.printf("[%d]", ch);
-  }
-  Serial.println();
-  
-  // Show status
-  if (active > 1) {
-    Serial.print("Status: ");
-    for (uint8_t i = 0; i < active - 1; ++i) {
-      Serial.print("||");
-    }
-    Serial.println("BROADCAST JAMMING ACTIVE\n");
-  } else {
-    Serial.println("Status: Single channel jamming\n");
-  }
-  
+  Serial.println("Measured RSSI: unavailable");
+  Serial.println("Radio activity and channels: unverified");
   Serial.println("-----------------------------------------");
 }
 
@@ -151,7 +122,7 @@ void printHelp() {
   Serial.print("s/S - Start jamming (active count: ");
   Serial.printf("%d) \n", Jammer::getTransceiverCount());
   Serial.println("a/A - Change active transceiver count: enter 1-5 via serial");
-  Serial.println("c/C - Show current status/channels");
+  Serial.println("c/C - Show configuration and measurement availability");
   Serial.println("h/? - This help message");
   Serial.println();
 }

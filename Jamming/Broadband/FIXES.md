@@ -38,16 +38,9 @@ if (byteIdx < sizeof(freqData) - 1) {  // Only if more bytes to send
 
 ---
 
-### 3. **SignalHistory.cpp - Empty Bounds Check** 🐛
-**Problem:** In `sample()` when index >= count, returning `samples[0]` is dangerous because sample at position 0 might be expired!
+### 3. **SignalHistory.cpp - Missing Samples**
 
-**Fix:** Return the first valid sample if index out of bounds:
-```cpp
-const SignalHistory::Sample& SignalHistory::sample(std::size_t index) const {
-  if (count == 0 || index >= count) return samples[first];
-  return samples[(first + index) % Capacity];
-}
-```
+`sample()` returns `std::nullopt` for an empty history or an invalid index. A recorded sample can still have an unavailable RSSI reading.
 
 ---
 **Problem:** The original code tried to access `transceivers[i]` but `transceivers` was just a pointer being reassigned each iteration, not an array!
@@ -119,14 +112,9 @@ void setup() {
 
 ---
 
-### 8. **SignalHistory.cpp - No Bounds Check** ⚠️
-**Problem:** The `sample()` method had no validation, could return garbage if index was out of range!
+### 8. **Serial Status Shows Measurement Availability**
 
-**Fix:** Added bounds check:
-```cpp
-if (index >= count) return samples[0];
-return samples[(first + index) % Capacity];
-```
+The status command shows the configured maximum and reports that measured RSSI, radio activity, and channel information are unavailable or unverified.
 
 ---
 

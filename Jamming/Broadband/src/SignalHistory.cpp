@@ -18,8 +18,8 @@ void SignalHistory::clear() {
   count = 0;
 }
 
-const SignalHistory::Sample& SignalHistory::sample(std::size_t index) const {
-  if (count == 0 || index >= count) return samples[first];
+std::optional<SignalHistory::Sample> SignalHistory::sample(std::size_t index) const {
+  if (index >= count) return std::nullopt;
   return samples[(first + index) % Capacity];
 }
 
