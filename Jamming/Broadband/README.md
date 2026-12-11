@@ -47,8 +47,8 @@ TBD general theory
 - Change at runtime via Serial: type `a`, enter new count (1-current max)
 - Jammer controls how many nRFs blast simultaneously
 - Read JAMMERS_COUNT from platform config
-- Each transceiver gets unique random channel(s)
-- Microcontroller generates noise bursts across 2.4 GHz
+- Each transceiver gets unique random channel(s) from **25 channels** for full broadband coverage!
+- Microcontroller generates noise bursts across 2.4 GHz band
 - Random timing and patterns avoid predictability
 
 ---

@@ -49,7 +49,6 @@ void Jammer::startJamming(uint8_t numTransceivers) {
   if (numTransceivers < 1) numTransceivers = 1;
 
   running = true;
-  nextTransceiverIndex = 0;
   this->numTransceivers = numTransceivers;
 
   Serial.println();

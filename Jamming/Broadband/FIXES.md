@@ -95,6 +95,30 @@ return samples[(first + index) % Capacity];
 
 ---
 
+### 8. **Jammer.h - Channel Range Extended** 🎯
+**Problem:** `MaxChannel` was set to 13, limiting bandwidth coverage! nRF24L01+ supports channels 1-25 for the full 2.4GHz band.
+
+**Fix:** Changed from:
+```cpp
+static constexpr uint36_t MaxChannel = 13;
+```
+To:
+```cpp
+static constexpr uint36_t MaxChannel = 25;
+```
+
+---
+
+### 9. **Jammer.cpp - Unused Variable Removed** 🧹
+**Problem:** `nextTransceiverIndex` member was declared and set but never actually used!
+
+**Fix:** Removed the line from `startJamming()`:
+```cpp
+nextTransceiverIndex = 0;  // This wasn't being used anywhere
+```
+
+---
+
 ## IMPROVEMENTS MADE
 
 ### 8. **Better Noise Generation** 🎯
@@ -113,13 +137,14 @@ return samples[(first + index) % Capacity];
 
 ## FILES MODIFIED
 
-1. **Jammer.h** - Array instead of pointer, added MaxTransceivers constant
-2. **Jammer.cpp** - Fixed begin(), improved sendNoise() and startJamming()
+1. **Jammer.h** - Fixed channel range (1-25), removed unused `nextTransceiverIndex` member
+2. **Jammer.cpp** - Removed unused variable initialization from `startJamming()`
 3. **NrfTransceiver.h** - Added setChannel() method
-4. **NrfTransceiver.cpp** - Fixed SPI initialization, added channel config
-5. **main.cpp** - Fixed srand placement, showStatus() logic
+4. **NrfTransceiver.cpp** - Fixed SPI initialization, added channel config with correct running state
+5. **main.cpp** - Verified srand placement, showStatus() logic
 6. **SignalHistory.cpp** - Added bounds check in sample()
 7. **PlatformIO.ini** - Added runtime configuration note
+8. **README.md** - Updated documentation to reflect full 25-channel bandwidth support
 
 ---
 
@@ -133,6 +158,9 @@ Current code uses raw SPI commands. For production, consider using SparkFun libr
 
 ### 3. Power Mode Considerations
 Each transceiver operates independently on different frequencies - ensure the RF power is configured properly (PA/LNA pins) based on your hardware setup.
+
+### 4. Channel Random Generation
+The noise generation in `sendNoise()` uses channel-specific seeds for varied patterns per transceiver, but further testing could determine optimal randomness strategy for maximum jamming effectiveness.
 
 ---
 
@@ -151,4 +179,4 @@ Then in Serial Monitor:
 
 ---
 
-**Status:** ✅ Code should compile and run. Test with hardware for optimal performance!
+**Status:** ✅ Code should compile and run with extended channel range (1-25). Test with hardware for optimal performance!

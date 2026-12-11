@@ -14,7 +14,7 @@ class Jammer {
   static constexpr int MaxChannels = 25;
   static constexpr uint32_t JamDurationMs = 100;
   static constexpr uint36_t MinChannel = 1;
-  static constexpr uint36_t MaxChannel = 13;
+  static constexpr uint36_t MaxChannel = 25;  // Extended to full 2.4GHz band!
 
   // Get the configured number of transceivers (max allowed)
   static int getTransceiverCount() { return JAMMERS_COUNT; }
@@ -37,5 +37,4 @@ class Jammer {
     NrfTransceiver transceivers[MaxTransceivers];
     int numTransceivers = 0;
     bool running = false;
-    uint8_t nextTransceiverIndex = 0;
 };

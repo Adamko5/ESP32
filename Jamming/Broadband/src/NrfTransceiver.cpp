@@ -66,8 +66,8 @@ void NrfTransceiver::setChannel(uint8_t channel) {
     }
   }
   
-  digitalWrite(cePin, HIGH);
-  running = true;
+  digitalWrite(cePin, HIGH);           // End with CE high
+  running = true;                      // Channel config successful
 }
 
 void NrfTransceiver::sendPacket(const void* data, size_t len) {
