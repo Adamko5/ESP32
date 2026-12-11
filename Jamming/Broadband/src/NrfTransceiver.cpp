@@ -37,38 +37,34 @@ void NrfTransceiver::stop() {
 bool NrfTransceiver::setChannel(uint8_t channel, ContinueWork continueWork, void* context) {
   if (channel < 1 || channel > 25 || !continueWork(context)) return false;
   
-  // Use random data pattern for this channel to create broadband noise
-  uint8_t freqData[6];
-  freqData[0] = channel;              // Channel index
-  freqData[1] = channel ^ 0x7F;      // Inverted for scrambling
+  // nRF24L01+ channel frequency mapping:
+  // Channel byte = channel + 2 for channels 1-25
+  uint8_t freqByte = (channel <= 25) ? (channel + 2) : 25;
   
-  for (int i = 2; i < 6; ++i) {
-    freqData[i] = ((channel * 31 + i * 17) & 0xFF);
-  }
+  if (!continueWork(context)) return false;
+  digitalWrite(cePin, LOW);         // Pull CE low before data
   
-  // Send frequency configuration via manual SPI
-  uint8_t spiCmd[] = {0x0D, 0};       // RF_CH command + CE low
+  // nRF24L01+ RF_CH command: write address (0x6B) + channel byte
+  uint8_t spiCmd[2] = {0x6B, freqByte};
   
-  for (int i = 0; i < sizeof(freqData); ++i) {
-    digitalWrite(cePin, LOW);         // Pull CE low before SPI
-  }
-  
-  for (size_t byteIdx = 0; byteIdx < sizeof(freqData); ++byteIdx) {
-    for (size_t bit = 7; bit >= 0; --bit) {
-      // Abort setup if the unsigned index wraps past the start of the byte.
-      if (bit >= 8 || !continueWork(context)) return false;
-      digitalWrite(mosiPin, (freqData[byteIdx] >> bit) & 1);
+  for (size_t byteIdx = 0; byteIdx < sizeof(spiCmd); ++byteIdx) {
+    // Write one complete byte at a time while CE is low
+    for (int bit = 7; bit >= 0; --bit) {
+      digitalWrite(mosiPin, (spiCmd[byteIdx] >> bit) & 1);
       digitalWrite(clkPin, HIGH);
       delayMicroseconds(5);
       digitalWrite(clkPin, LOW);
+      
+      // Check for abort request after each bit
+      if (!continueWork(context)) return false;
     }
-    if (byteIdx < sizeof(freqData) - 1) {
+    
+    if (byteIdx < sizeof(spiCmd) - 1) {
       digitalWrite(cePin, HIGH);       // Pulse CE between bytes
       delayMicroseconds(50);
     }
   }
   
-  if (!continueWork(context)) return false;
   digitalWrite(cePin, HIGH);           // End with CE high
   return true;
 }
