@@ -6,47 +6,45 @@
 // Default number of transceivers - set this to how many you'll use max
 // Options: 1, 2, 3, 4, or 5 (all)
 #ifndef JAMMERS_COUNT
-#define JAMMERS_COUNT 1  // Start with just 1 for living room!
+#define JAMMERS_COUNT 1
 #endif
 
 class Jammer {
  public:
+  using StopRequest = bool (*)();
+
+  static constexpr int MaxTransceivers = 5;
   static constexpr int MaxChannels = 25;
   static constexpr uint32_t JamDurationMs = 100;
   static constexpr uint32_t MinChannel = 1;
-  static constexpr uint32_t MaxChannel = 25;  // Extended to full 2.4GHz band!
+  static constexpr uint32_t MaxChannel = 25;
 
-  // Get the configured number of transceivers (max allowed)
-  static int getTransceiverCount() { return JAMMERS_COUNT; }
+  static_assert(JAMMERS_COUNT >= 1 && JAMMERS_COUNT <= MaxTransceivers,
+                "JAMMERS_COUNT must be between 1 and 5");
+  static constexpr uint8_t getTransceiverCount() { return JAMMERS_COUNT; }
+
+  explicit Jammer(StopRequest stopRequested) : stopRequested(stopRequested) {}
 
   void begin();
   void startJamming(uint8_t numTransceivers);
-  void stop();
+  bool setActiveCount(uint8_t count);
+  bool stopIfRequested();
   bool isJamming() const { return jamming; }
-  
-  // Accessors for non-blocking jam loop
-  uint32_t getNextJamMs() const { return nextJamMs; }
-
-  // Non-blocking transmission burst (called repeatedly)
   void jam();
-  
-  void checkTimeout();
 
-  // Generate random channel in range
+ private:
+  static constexpr uint32_t SessionDurationMs = 30 * 1000UL;
+  static bool continueRadioWork(void* context);
+
   uint8_t getRandomChannel() const;
-  // Send noise packet to specific transceiver
   void sendNoise(uint8_t txIndex, uint8_t channel);
-  // Get current active transceiver count for display
-  int getActiveCount() const { return numTransceivers; }
+  void stop(const char* message);
+  void stopTransceivers();
 
-  static constexpr int MaxTransceivers = 5;
-
-  private:
-    NrfTransceiver transceivers[MaxTransceivers];
-    int numTransceivers = 0;
-    bool jamming = false;
-
-    // Non-blocking transmission loop variables  
-    volatile uint32_t nextJamMs = 0;
-    volatile uint32_t timeoutMs = 0;  // Track when to auto-stop (30s from start)
+  StopRequest stopRequested;
+  NrfTransceiver transceivers[MaxTransceivers];
+  uint8_t numTransceivers = 0;
+  bool jamming = false;
+  uint32_t nextJamMs = 0;
+  uint32_t sessionStartedMs = 0;
 };

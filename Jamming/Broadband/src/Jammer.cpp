@@ -1,9 +1,8 @@
 #include "Jammer.h"
+#include <Arduino.h>
+#include <SPI.h>
 #include <cstring>
 #include <cstdlib>
-
-// Maximum transceivers available on ESP32-WROOM-32
-#define MAX_ACTIVE 5
 
 void Jammer::begin() {
   // Initialize SPI for all transceivers (they share MOSI/CLK)
@@ -45,62 +44,76 @@ void Jammer::sendNoise(uint8_t txIndex, uint8_t channel) {
     noise[i] = value;
   }
 
-  tx.sendPacket(noise, sizeof(noise));
+  tx.sendPacket(noise, sizeof(noise), continueRadioWork, this);
 }
 
-void Jammer::startJamming(uint8_t numTransceivers) {
-  if (numTransceivers > MAX_ACTIVE) numTransceivers = MAX_ACTIVE;
-  if (numTransceivers < 1) numTransceivers = 1;
-
+void Jammer::startJamming(uint8_t count) {
+  if (jamming) return;
+  sessionStartedMs = millis();
   jamming = true;
-  this->numTransceivers = numTransceivers;
-
-  Serial.println();
-  Serial.print("--- Jamming Active ---");
-  Serial.printf(" (transceivers: %d)\n", numTransceivers);
-
-  // Configure each transceiver with its assigned channel
-  for (uint8_t i = 0; i < numTransceivers; ++i) {
-    uint8_t channel = getRandomChannel();
-    transceivers[i].setChannel(channel);
+  if (setActiveCount(count)) {
+    Serial.printf("--- Session started (configured transceivers: %d) ---\n", numTransceivers);
   }
-  
-  // Schedule first jam burst in 50ms to give setup time
-  nextJamMs = millis() + 50UL;
-  timeoutMs = millis() + (30 * 1000UL);  // Set 30s auto-stop timer
 }
 
-void Jammer::stop() {
+bool Jammer::setActiveCount(uint8_t count) {
+  if (stopIfRequested()) return false;
+  if (count < 1 || count > getTransceiverCount()) {
+    stop("--- Stopped: invalid transceiver count ---");
+    return false;
+  }
+
+  stopTransceivers();
+  numTransceivers = count;
+  for (uint8_t i = 0; i < count; ++i) {
+    if (stopIfRequested()) return false;
+    if (!transceivers[i].setChannel(getRandomChannel(), continueRadioWork, this)) {
+      if (jamming) stop("--- Stopped: radio setup aborted ---");
+      return false;
+    }
+  }
+
+  if (stopIfRequested()) return false;
+  nextJamMs = millis() + 50UL;
+  return true;
+}
+
+void Jammer::stop(const char* message) {
   jamming = false;
-  
-  // Reset timeout when stopping
-  timeoutMs = 0;
-  
-  // Immediately shut down all transceivers
+  stopTransceivers();
+  numTransceivers = 0;
+  Serial.println(message);
+}
+
+void Jammer::stopTransceivers() {
   for (uint8_t i = 0; i < numTransceivers; ++i) {
     transceivers[i].stop();
   }
-  
-  Serial.println("--- Stop requested ---");
 }
 
 void Jammer::jam() {
-  if (!jamming || nextJamMs <= millis()) {
-    // Send noise from each active transceiver in sequence
-    for (uint8_t i = 0; i < numTransceivers; ++i) {
-      uint8_t channel = getRandomChannel();
-      sendNoise(i, channel);
-    }
-    // Schedule next burst
-    nextJamMs = millis() + JamDurationMs;
+  if (stopIfRequested()) return;
+  const uint32_t now = millis();
+  if (static_cast<int32_t>(now - nextJamMs) <= 0) return;
+
+  for (uint8_t i = 0; i < numTransceivers; ++i) {
+    if (stopIfRequested()) return;
+    sendNoise(i, getRandomChannel());
   }
+  nextJamMs = millis() + JamDurationMs;
 }
 
-void Jammer::checkTimeout() {
-  if (!jamming) return;
-  
-  if (timeoutMs <= millis()) {
-    // Timeout expired - set jamming to false so main loop can handle stop
-    jamming = false;
+bool Jammer::stopIfRequested() {
+  if (!jamming) return true;
+
+  if (static_cast<uint32_t>(millis() - sessionStartedMs) >= SessionDurationMs) {
+    stop("--- Stopped: 30-second cutoff ---");
+  } else if (stopRequested()) {
+    stop("--- Stop requested ---");
   }
+  return !jamming;
+}
+
+bool Jammer::continueRadioWork(void* context) {
+  return !static_cast<Jammer*>(context)->stopIfRequested();
 }

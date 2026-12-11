@@ -19,10 +19,6 @@ TBD general theory
 ### Config
 
 - Set **JAMMERS_COUNT** in PlatformIO.ini build_flags (1-5)
-  - **1** — Safe for living room, one channel at a time
-  - **2** — Small room / office, minimal overlap
-  - **3** — Medium apartment / small testing area
-  - **4-5** — Large space or outside testing
 - Change at runtime via Serial: type `a`, enter new count (1-current max)
 
 ### Build
@@ -39,17 +35,7 @@ TBD general theory
 
 ### Code
 
-- Set JAMMERS_COUNT in PlatformIO.ini build_flags (1-5)
-  - 1 — Safe for living room, one channel at a time
-  - 2 — Small room / office, minimal overlap
-  - 3 — Medium apartment / small testing area
-  - 4-5 — Large space or outside testing
-- Change at runtime via Serial: type `a`, enter new count (1-current max)
-- Jammer controls how many nRFs blast simultaneously
-- Read JAMMERS_COUNT from platform config
-- Each transceiver gets unique random channel(s) from **25 channels** for full broadband coverage!
-- Microcontroller generates noise bursts across 2.4 GHz band
-- Random timing and patterns avoid predictability
+The console reports the configured transceiver count. RF activity, coverage, and signal strength are unverified.
 
 ---
 
@@ -62,19 +48,21 @@ pio run --monitor
 ```
 
 Then in Serial monitor:
-- Type `s` to start jamming
+- Type `s` to request a session
 - With no input, the controller stays idle
 
 ### Commands
 
 - **s/S** — Start from idle or request stop while active
-- **a/A** — Change active transceiver count (enter 1-current max)
+- **a/A** — Change the configured count during a session. Enter a count or press `0` to cancel.
 - **c/C** — Show the configured maximum and measurement availability
 - **h/?** — Print help
 
 ### Auto-stop
 
-The 30-second cutoff is unreliable across runs. Its timestamp is initialized only once, and the count prompt can block the timer.
+The firmware checks the 30-second cutoff from the start command, including during radio setup and while waiting at the count prompt. Changing the count keeps the original deadline. The cutoff and manual stop rely on the firmware reaching a stop check. They cannot interrupt a stalled hardware call or confirm RF shutdown.
+
+The current radio setup aborts when its loop reaches an invalid bit index. The controller reports `radio setup aborted` and returns to idle.
 
 ---
 

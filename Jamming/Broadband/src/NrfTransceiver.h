@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 
 // SPI pin definitions for ESP32-WROOM-32 with multiple nRF24L01+ transceivers
@@ -10,19 +11,21 @@ static const uint8_t CE_PINS[] = {5, 6, 7, 44, 13};
 
 class NrfTransceiver {
  public:
+  using ContinueWork = bool (*)(void*);
+
   void begin(uint8_t mosi, uint8_t clk, uint8_t ce);
   void start();
   bool isRunning() const { return running; }
   void stop();
   
   // Send packet once
-  void sendPacket(const void* data, size_t len);
+  void sendPacket(const void* data, size_t len, ContinueWork continueWork, void* context);
   
   // Start continuous transmission mode (keeps sending packets)
   void beginContinuousTx(const uint8_t* payload, size_t payloadLength);
   
   // Set the operating frequency channel (1-25 for 2.4 GHz ISM band)
-  void setChannel(uint8_t channel);
+  bool setChannel(uint8_t channel, ContinueWork continueWork, void* context);
   void continueTx();
 
  public:

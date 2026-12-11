@@ -28,4 +28,4 @@ All share MOSI (23), CLK alternates (18/19), CS per device.
 pio run --monitor
 ```
 
-Press `s` to request stop while active or `c` to check status. The 30-second cutoff is unreliable across runs.
+Press `s` to request stop while active or `c` to check status. The firmware checks a 30-second session deadline. The status command reports configuration and the availability of measurements.

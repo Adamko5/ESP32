@@ -1,4 +1,5 @@
 #include "NrfTransceiver.h"
+#include <Arduino.h>
 #include <SPI.h>
 #include <Wire.h>
 
@@ -25,8 +26,6 @@ void NrfTransceiver::start() {
   }
 }
 
-bool NrfTransceiver::isRunning() const { return running; }
-
 void NrfTransceiver::stop() {
   running = false;
   if (cePin != UINT8_MAX) {
@@ -35,8 +34,8 @@ void NrfTransceiver::stop() {
 }
 
 // Set operating channel (1-25 for 2.4 GHz ISM band)
-void NrfTransceiver::setChannel(uint8_t channel) {
-  if (channel < 1 || channel > 25) return;
+bool NrfTransceiver::setChannel(uint8_t channel, ContinueWork continueWork, void* context) {
+  if (channel < 1 || channel > 25 || !continueWork(context)) return false;
   
   // Use random data pattern for this channel to create broadband noise
   uint8_t freqData[6];
@@ -56,6 +55,8 @@ void NrfTransceiver::setChannel(uint8_t channel) {
   
   for (size_t byteIdx = 0; byteIdx < sizeof(freqData); ++byteIdx) {
     for (size_t bit = 7; bit >= 0; --bit) {
+      // Abort setup if the unsigned index wraps past the start of the byte.
+      if (bit >= 8 || !continueWork(context)) return false;
       digitalWrite(mosiPin, (freqData[byteIdx] >> bit) & 1);
       digitalWrite(clkPin, HIGH);
       delayMicroseconds(5);
@@ -67,13 +68,17 @@ void NrfTransceiver::setChannel(uint8_t channel) {
     }
   }
   
+  if (!continueWork(context)) return false;
   digitalWrite(cePin, HIGH);           // End with CE high
+  return true;
 }
 
-void NrfTransceiver::sendPacket(const void* data, size_t len) {
+void NrfTransceiver::sendPacket(const void* data, size_t len,
+                                ContinueWork continueWork, void* context) {
   if (!mosiPin || !clkPin || !running) return;
   
   for (size_t i = 0; i < len; ++i) {
+    if (!continueWork(context)) return;
     digitalWrite(mosiPin, ((const uint8_t*)data)[i]);
     
     digitalWrite(clkPin, HIGH);
