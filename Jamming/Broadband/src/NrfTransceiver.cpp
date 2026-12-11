@@ -13,7 +13,9 @@ void NrfTransceiver::begin(uint8_t mosi, uint8_t clk, uint8_t ce) {
 
   // Initialize CE to LOW (standby mode)
   digitalWrite(cePin, LOW);
-  delay(100);
+  delayMicroseconds(100);
+  
+  // Note: SPI.begin() is called in main.cpp Jammer::begin()
 }
 
 void NrfTransceiver::start() {
@@ -66,7 +68,11 @@ void NrfTransceiver::setChannel(uint8_t channel) {
   }
   
   digitalWrite(cePin, HIGH);           // End with CE high
-  running = true;                      // Channel config successful
+  if (byteIdx < sizeof(freqData) - 1) {  // Only mark as successful if we sent at least one byte
+    running = true;                      // Channel config was attempted
+  } else {
+    running = false;                     // Last byte sent, mark complete
+  }
 }
 
 void NrfTransceiver::sendPacket(const void* data, size_t len) {

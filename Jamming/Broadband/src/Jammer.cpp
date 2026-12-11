@@ -6,6 +6,9 @@
 #define MAX_ACTIVE 5
 
 void Jammer::begin() {
+  // Initialize SPI for all transceivers (they share MOSI/CLK)
+  SPI.begin();
+  
   // Initialize all transceiver objects with their respective pin configurations
   // Correct wiring for ESP32-WROOM-32 with 5× nRF24L01+ modules
   for (int i = 0; i < Jammer::MaxTransceivers; ++i) {
