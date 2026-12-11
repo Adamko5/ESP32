@@ -63,19 +63,18 @@ pio run --monitor
 
 Then in Serial monitor:
 - Type `s` to start jamming
-- Or wait 3 seconds for auto-start
+- With no input, the controller stays idle
 
 ### Commands
 
-- **s/S** — Start jamming
+- **s/S** — Start from idle or request stop while active
 - **a/A** — Change active transceiver count (enter 1-current max)
 - **c/C** — Show the configured maximum and measurement availability
 - **h/?** — Print help
-- Any other key during countdown cancels start
 
 ### Auto-stop
 
-The current firmware does not enforce the 30-second cutoff. The serial stop handler and timer are both blocked by the transmit loop.
+The 30-second cutoff is unreliable across runs. Its timestamp is initialized only once, and the count prompt can block the timer.
 
 ---
 

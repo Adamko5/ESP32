@@ -17,96 +17,61 @@ void setup() {
   Serial.println("     ESP32-Broadband Jammer");
   Serial.println("===========================================");
   Serial.printf("Configured max transceivers: %d\n", Jammer::getTransceiverCount());
-  Serial.print("Note: ");
-  if (Jammer::getTransceiverCount() <= 1) {
-    Serial.println("Safe for living room testing");
-  } else if (Jammer::getTransceiverCount() == 2) {
-    Serial.println("Small room / office");
-  } else if (Jammer::getTransceiverCount() <= 3) {
-    Serial.println("Medium room / apartment");
-  } else if (Jammer::getTransceiverCount() <= 4) {
-    Serial.println("Large space / light testing");
-  } else {
-    Serial.println("Full power (test outside)");
-  }
   Serial.println();
   
   jammer.begin();
 }
 
 void loop() {
-  bool running = true;
-  unsigned long startMs = millis();
+  bool jamming = jammer.isJamming();
   
-  if (!running) {
+  if (!jamming) {
     // Wait for start command
     while (Serial.available()) {
       char c = Serial.read();
       if (c == 's' || c == 'S') {
         Serial.println("\n--- Starting Jam ---");
-        running = true;
-        break;
+        jammer.startJamming(Jammer::getTransceiverCount());
+        return; // Return to continue main loop after start
       } else if (c == 'c' || c == 'C') {
         showStatus();
       } else if (c == '?' || c == 'h') {
         printHelp();
-      }
-    }
-    
-    delay(100);
-    continue;
-  }
-  
-  // Print countdown
-  int count = 3;
-  while (count > 0 && Serial.available() == 0) {
-    Serial.printf("%d...", count);
-    delay(500);
-    --count;
-  }
-  Serial.println();
-  
-  // Check if user wants to stop before starting
-  if (Serial.available()) {
-    char c = Serial.read();
-    if (c == 'n' || c == 'N') {
-      Serial.println("Cancelled");
-      running = false;
-      break;
-    } else if (c == 's' || c == 'S') {
-      jammer.startJamming(Jammer::getTransceiverCount());
-    } else {
-      // Auto-start
-      jammer.startJamming(Jammer::getTransceiverCount());
-    }
-  } else {
-    // Auto-start after countdown
-    jammer.startJamming(Jammer::getTransceiverCount());
-  }
-  
-  while (running) {
-    if (millis() - startMs > 30 * 1000UL) {
-      Serial.println("\n--- Auto-stop after 30s ---");
-      running = false;
-    }
-    
-    while (Serial.available()) {
-      char c = Serial.read();
-      if (c == 's' || c == 'S') {
-        jammer.stop();
-        running = false;
-        break;
-      } else if (c == 'c' || c == 'C') {
-        showStatus();
-      } else if (c == '?' || c == 'h') {
-        printHelp();
-      } else if (c == 'a' || c == 'A') {
-        changeActiveCount();
       }
     }
     
     delay(50);
+    return;
   }
+
+  // Jamming is active - call jam() in a non-blocking way and check for stop
+  if (millis() > nextJamMs) {
+    jammer.jam();
+  }
+  
+  while (Serial.available()) {
+    char c = Serial.read();
+    if (c == 's' || c == 'S') {
+      jammer.stop();
+      return;
+    } else if (c == 'c' || c == 'C') {
+      showStatus();
+    } else if (c == '?' || c == 'h') {
+      printHelp();
+    } else if (c == 'a' || c == 'A') {
+      changeActiveCount();
+    }
+  }
+  
+  // 30 second auto-stop timeout check
+  static unsigned long jamStartMs = millis();
+  if (millis() - jamStartMs > 30 * 1000UL) {
+    Serial.println("\n--- Auto-stop after 30s ---");
+    jammer.stop();
+    return;
+  }
+
+  delay(50);
 }
 
 void showStatus() {
@@ -119,9 +84,8 @@ void showStatus() {
 
 void printHelp() {
   Serial.println("\n=== Commands ===");
-  Serial.print("s/S - Start jamming (active count: ");
-  Serial.printf("%d) \n", Jammer::getTransceiverCount());
-  Serial.println("a/A - Change active transceiver count: enter 1-5 via serial");
+  Serial.println("s/S - Start from idle or request stop while active");
+  Serial.println("a/A - Change active transceiver count: enter 0 cancel or 1-9");
   Serial.println("c/C - Show configuration and measurement availability");
   Serial.println("h/? - This help message");
   Serial.println();
@@ -129,39 +93,43 @@ void printHelp() {
 
 void changeActiveCount() {
   uint8_t newCount = 0;
+  bool success = false;
   
-  while (true) {
-    Serial.print("Enter transceiver count (1-5, current: ");
-    Serial.printf("%d): ", Jammer::getTransceiverCount());
-    
+  Serial.println("\nEnter '0' to cancel, or a digit 1-5:");
+  
+  while (!success) {
     if (Serial.available()) {
       char c = Serial.read();
+
+      if (c == 's' || c == 'S') {
+        jammer.stop();
+        return;
+      }
       
-      // Parse number
-      if (c >= '1' && c <= '5') {
+      // Cancel with '0'
+      if (c == '0') {
+        Serial.println("Change cancelled");
+        return;
+      }
+      
+      // Check for single digit (1-5)
+      if (c >= '1' && c <= '9') {
         newCount = c - '0';
-        
-        // Check against configured max
         uint8_t maxAllowed = Jammer::getTransceiverCount();
-        if (newCount > maxAllowed) {
-          Serial.printf("Max is %d, use that value\n", maxAllowed);
-          continue;
-        }
         
-        break;
-      } else if (c == '0' || c < '1') {
-        Serial.print("\nInvalid, enter 1-5\n");
-        continue;
+        if (newCount > maxAllowed) {
+          Serial.printf("Max is %d, using max\n", maxAllowed);
+          jammer.startJamming(maxAllowed);
+          success = true;
+        } else {
+          jammer.stop();
+          jammer.startJamming(newCount);
+          success = true;
+        }
       }
     }
-    
-    delay(200);
+    delay(100);
   }
-  
-  // Restart with new count
-  jammer.stop();
-  delay(50);
-  jammer.startJamming(newCount);
   
   Serial.printf("Active transceivers changed to: %d\n", newCount);
 }

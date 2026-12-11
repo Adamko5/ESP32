@@ -198,11 +198,10 @@ pio run --monitor
 ```
 
 Then in Serial Monitor:
-- Type `s` to start jamming, or wait 3 seconds for auto-start
+- Type `s` to start from idle or request stop while active
 - Type `a` and enter number (1-5) to change active transceivers
 - Type `c` to check status/channels
-- Any other key during countdown cancels start
 
 ---
 
-**Status:** ✅ Code should compile and run with extended channel range (1-25). Test with hardware for optimal performance!
+**Status:** Firmware build and radio behavior are unverified.

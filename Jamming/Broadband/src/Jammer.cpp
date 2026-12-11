@@ -52,31 +52,42 @@ void Jammer::startJamming(uint8_t numTransceivers) {
   if (numTransceivers > MAX_ACTIVE) numTransceivers = MAX_ACTIVE;
   if (numTransceivers < 1) numTransceivers = 1;
 
-  running = true;
+  jamming = true;
   this->numTransceivers = numTransceivers;
 
   Serial.println();
   Serial.print("--- Jamming Active ---");
-  Serial.printf(" (transceivers: %d) \n", numTransceivers);
+  Serial.printf(" (transceivers: %d)\n", numTransceivers);
 
-  // Configure each transceiver with its assigned channel and start
+  // Configure each transceiver with its assigned channel
   for (uint8_t i = 0; i < numTransceivers; ++i) {
     uint8_t channel = getRandomChannel();
     transceivers[i].setChannel(channel);
   }
   
-  // Continuously blast noise bursts from all active transceivers
-  while (running) {
+  // Schedule first jam burst in 50ms to give setup time
+  nextJamMs = millis() + 50UL;
+}
+
+void Jammer::stop() {
+  jamming = false;
+  
+  // Immediately shut down all transceivers
+  for (uint8_t i = 0; i < numTransceivers; ++i) {
+    transceivers[i].stop();
+  }
+  
+  Serial.println("--- Stop requested ---");
+}
+
+void Jammer::jam() {
+  if (!jamming || nextJamMs <= millis()) {
     // Send noise from each active transceiver in sequence
     for (uint8_t i = 0; i < numTransceivers; ++i) {
       uint8_t channel = getRandomChannel();
       sendNoise(i, channel);
     }
-    delay(JamDurationMs);
+    // Schedule next burst
+    nextJamMs = millis() + JamDurationMs;
   }
-}
-
-void Jammer::stop() {
-  running = false;
-  Serial.println("--- Jamming Stopped ---");
 }

@@ -13,8 +13,8 @@ class Jammer {
  public:
   static constexpr int MaxChannels = 25;
   static constexpr uint32_t JamDurationMs = 100;
-  static constexpr uint36_t MinChannel = 1;
-  static constexpr uint36_t MaxChannel = 25;  // Extended to full 2.4GHz band!
+  static constexpr uint32_t MinChannel = 1;
+  static constexpr uint32_t MaxChannel = 25;  // Extended to full 2.4GHz band!
 
   // Get the configured number of transceivers (max allowed)
   static int getTransceiverCount() { return JAMMERS_COUNT; }
@@ -22,7 +22,10 @@ class Jammer {
   void begin();
   void startJamming(uint8_t numTransceivers);
   void stop();
-  bool isRunning() const { return running; }
+  bool isJamming() const { return jamming; }
+
+  // Non-blocking transmission burst (called repeatedly)
+  void jam();
 
   // Generate random channel in range
   uint8_t getRandomChannel() const;
@@ -36,5 +39,8 @@ class Jammer {
   private:
     NrfTransceiver transceivers[MaxTransceivers];
     int numTransceivers = 0;
-    bool running = false;
+    bool jamming = false;
+
+    // Non-blocking transmission loop variables
+    volatile uint32_t nextJamMs = 0;
 };

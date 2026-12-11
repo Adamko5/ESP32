@@ -28,9 +28,9 @@ void NrfTransceiver::start() {
 bool NrfTransceiver::isRunning() const { return running; }
 
 void NrfTransceiver::stop() {
-  if (running && cePin >= 0) {
-    running = false;
-    digitalWrite(cePin, LOW);  // Return to standby
+  running = false;
+  if (cePin != UINT8_MAX) {
+    digitalWrite(cePin, LOW);
   }
 }
 
@@ -68,11 +68,6 @@ void NrfTransceiver::setChannel(uint8_t channel) {
   }
   
   digitalWrite(cePin, HIGH);           // End with CE high
-  if (byteIdx < sizeof(freqData) - 1) {  // Only mark as successful if we sent at least one byte
-    running = true;                      // Channel config was attempted
-  } else {
-    running = false;                     // Last byte sent, mark complete
-  }
 }
 
 void NrfTransceiver::sendPacket(const void* data, size_t len) {
@@ -89,9 +84,14 @@ void NrfTransceiver::sendPacket(const void* data, size_t len) {
 
 // Placeholder for future library integration
 void NrfTransceiver::beginContinuousTx(const uint8_t* payload, size_t payloadLength) {
-  // Would use SparkFun library's burst/loop TX here
+  // TODO: Implement continuous burst transmission
+  running = true;
+  // Would use SparkFun library's burst/loop TX here when available
 }
 
 void NrfTransceiver::continueTx() {
-  // Placeholder - current implementation uses external loop
+  // Placeholder - current implementation uses external loop in Jammer
+  if (running && cePin >= 0) {
+    digitalWrite(cePin, HIGH);  // Keep CE high for continuous transmission
+  }
 }

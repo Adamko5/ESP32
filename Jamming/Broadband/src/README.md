@@ -28,4 +28,4 @@ All share MOSI (23), CLK alternates (18/19), CS per device.
 pio run --monitor
 ```
 
-Press `s` to stop, `c` to check status. Auto-stops after 30s.
+Press `s` to request stop while active or `c` to check status. The 30-second cutoff is unreliable across runs.
