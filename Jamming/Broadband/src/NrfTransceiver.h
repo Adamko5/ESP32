@@ -4,10 +4,11 @@
 #include <cstdint>
 
 // SPI pin definitions for ESP32-WROOM-32 with multiple nRF24L01+ transceivers
-#define SPI_SCK_BASE 18
-#define SPI_MOSI_PIN 23
-// CE pin assignments (per hardware wiring diagram): 5,6,7,44,13
-static const uint8_t CE_PINS[] = {5, 6, 7, 44, 13};
+// ESP32-WROOM-32 pinout (avoid GPIO 6,7,44 - flash memory uses them):
+#define SPI_SCK_BASE 18  // Multiple nRF24L01+ share SCK via chip-select multiplexing
+#define SPI_MOSI_PIN 23  // Single MOSI for shared clock/data line
+// CE pin assignments per hardware wiring diagram: GPIOs that don't conflict with flash
+static const uint8_t CE_PINS[] = {5, 13, 14, 15, 16};  // Avoid 6,7 (flash clk/data), 44 (doesn't exist)
 
 class NrfTransceiver {
  public:

@@ -5,16 +5,20 @@
 #include <cstdlib>
 
 void Jammer::begin() {
-  // Initialize SPI for all transceivers (they share MOSI/CLK)
+  // Initialize SPI for all transceivers (they share MOSI)
   SPI.begin();
   
   // Initialize all transceiver objects with their respective pin configurations
-  // Correct wiring for ESP32-WROOM-32 with 5× nRF24L01+ modules
+  // ESP32-WROOM-32: avoid GPIO 6,7,44 (flash memory uses them)
+  // CE pins use: 5, 13, 14, 15, 16 (avoiding 6,7 flash pins and non-existent 44)
+  uint8_t ceIndex = 0;
   for (int i = 0; i < Jammer::MaxTransceivers; ++i) {
-    uint8_t clk = SPI_SCK_BASE + (i % 2);  // Alternate between pins 18 and 19
-    uint8_t ce = CE_PINS[i];                // Hardware-mapped CE pin assignments
+    // Alternate clock pins to avoid hardware SPI limitations
+    uint8_t clkPin = (i % 2 == 0) ? SPI_SCK_BASE : 19;  // 18 or 19 for clock
     
-    transceivers[i].begin(SPI_MOSI_PIN, clk, ce);
+    uint8_t cePin = CE_PINS[ceIndex++];
+    
+    transceivers[i].begin(SPI_MOSI_PIN, clkPin, cePin);
   }
 }
 
