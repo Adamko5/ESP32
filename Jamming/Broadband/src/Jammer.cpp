@@ -6,11 +6,12 @@
 #define MAX_ACTIVE 5
 
 void Jammer::begin() {
-  uint8_t mosi = SPI_MOSI_PIN;
-  for (int i = 0; i < MaxChannels; ++i) {
-    uint8_t clk = SPI_SCK_BASE + (i % 2);
-    uint8_t ce = SPI_CS_0 + i;
-    transceivers = &transceivers[i];
+  // Initialize all transceiver objects with their respective pin configurations
+  for (int i = 0; i < Jammer::MaxTransceivers; ++i) {
+    uint8_t clk = SPI_SCK_BASE + (i % 2);  // Alternate between pins 18 and 19
+    uint8_t ce = SPI_CS_0 + i;              // CS pins 5,6,7,44,13
+    
+    transceivers[i].begin(SPI_MOSI_PIN, clk, ce);
   }
 }
 
@@ -19,50 +20,56 @@ uint8_t Jammer::getRandomChannel() const {
 }
 
 void Jammer::sendNoise(uint8_t txIndex, uint8_t channel) {
-  if (!transceivers || txIndex >= MaxChannels) return;
-  
+  if (txIndex >= Jammer::MaxTransceivers) return;
+
   NrfTransceiver& tx = transceivers[txIndex];
-  
+
+  // Generate random noise packet
   uint8_t noise[32];
   memset(noise, 0xFF, sizeof(noise));
+
+  // Use channel-specific seed to create different noise patterns per transceiver
+  uint32_t seed = (static_cast<uint32_t>(channel) << 16) | tx.cePin;
   
-  uint32_t seed = static_cast<uint32_t>(channel) ^ (millis() & 0xFFFF);
-  srand(seed);
-  
+  // Generate pseudo-random noise for each byte position
   for (int i = 0; i < sizeof(noise); ++i) {
-    noise[i] = rand() % 256;
+    // Create a mix of static and random data
+    uint8_t value = (noise[i] & 0x3F) | ((seed & 0x7F) << 1) | ((i * 7 + txIndex) & 1);
+    if ((millis() / 1000) % 2 == 0) {
+      value = (value * 17) % 256;
+    }
+    noise[i] = value;
   }
-  
+
   tx.sendPacket(noise, sizeof(noise));
 }
 
 void Jammer::startJamming(uint8_t numTransceivers) {
   if (numTransceivers > MAX_ACTIVE) numTransceivers = MAX_ACTIVE;
   if (numTransceivers < 1) numTransceivers = 1;
-  
+
   running = true;
   nextTransceiverIndex = 0;
   this->numTransceivers = numTransceivers;
-  
+
   Serial.println();
   Serial.print("--- Jamming Active ---");
   Serial.printf(" (transceivers: %d) \n", numTransceivers);
-  
+
+  // Configure each transceiver with its assigned channel and start
   for (uint8_t i = 0; i < numTransceivers; ++i) {
     uint8_t channel = getRandomChannel();
-    sendNoise(i, channel);
-    delay(10);
+    transceivers[i].setChannel(channel);
   }
   
+  // Continuously blast noise bursts from all active transceivers
   while (running) {
-    sendNoise(nextTransceiverIndex, getRandomChannel());
-    nextTransceiverIndex = (nextTransceiverIndex + 1) % numTransceivers;
-    delay(JamDurationMs);
-    
+    // Send noise from each active transceiver in sequence
     for (uint8_t i = 0; i < numTransceivers; ++i) {
       uint8_t channel = getRandomChannel();
       sendNoise(i, channel);
     }
+    delay(JamDurationMs);
   }
 }
 

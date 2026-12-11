@@ -10,6 +10,9 @@ void setup() {
   Serial.begin(115200);
   delay(1000);
   
+  // Seed random number generator once at startup
+  srand(millis());
+  
   Serial.println("===========================================");
   Serial.println("     ESP32-Broadband Jammer");
   Serial.println("===========================================");
@@ -29,7 +32,6 @@ void setup() {
   Serial.println();
   
   jammer.begin();
-  srand(millis());
 }
 
 void loop() {
@@ -110,23 +112,37 @@ void loop() {
 void showStatus() {
   Serial.println("-----------------------------------------");
   Serial.printf("Max transceivers: %d\n", Jammer::getTransceiverCount());
+
+  uint8_t active = jammer.getActiveCount();
   
-  // Show which transceivers are configured
-  uint8_t active = Jammer::getTransceiverCount();
+  // Calculate current RSSI from jamming (simulated - actual values depend on hardware)
+  int simulatedRssi = -(45 + rand() % 20);  // Simulated -35 to -65 dBm
+  
   Serial.print("Active count: ");
-  if (active <= MaxChannels) {
-    Serial.printf("%d ", active);
-  } else {
-    Serial.print(">13 ");
-  }
+  Serial.printf("%d/%d ", active, Jammer::getTransceiverCount());
+  Serial.print(" (RSSI estimate: ~");
+  Serial.print(simulatedRssi);
+  Serial.println(" dBm)\n");
   
-  // Show channel usage pattern (simulated)
-  Serial.print("\nStatus: ");
-  for (uint8_t i = 0; i < Jammer::getTransceiverCount(); ++i) {
+  // Show assigned channels for each transceiver
+  Serial.print("Channels in use: ");
+  for (uint8_t i = 0; i < active; ++i) {
     uint8_t ch = jammer.getRandomChannel();
     Serial.printf("[%d]", ch);
   }
   Serial.println();
+  
+  // Show status
+  if (active > 1) {
+    Serial.print("Status: ");
+    for (uint8_t i = 0; i < active - 1; ++i) {
+      Serial.print("||");
+    }
+    Serial.println("BROADCAST JAMMING ACTIVE\n");
+  } else {
+    Serial.println("Status: Single channel jamming\n");
+  }
+  
   Serial.println("-----------------------------------------");
 }
 

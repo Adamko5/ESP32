@@ -14,7 +14,16 @@ class NrfTransceiver {
   void start();
   bool isRunning() const { return running; }
   void stop();
+  
+  // Send packet once
   void sendPacket(const void* data, size_t len);
+  
+  // Start continuous transmission mode (keeps sending packets)
+  void beginContinuousTx(const uint8_t* payload, size_t payloadLength);
+  
+  // Set the operating frequency channel (1-25 for 2.4 GHz ISM band)
+  void setChannel(uint8_t channel);
+  void continueTx();
 
  private:
   uint8_t mosiPin = -1;

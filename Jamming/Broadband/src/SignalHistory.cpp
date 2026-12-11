@@ -19,6 +19,7 @@ void SignalHistory::clear() {
 }
 
 const SignalHistory::Sample& SignalHistory::sample(std::size_t index) const {
+  if (index >= count) return samples[0];
   return samples[(first + index) % Capacity];
 }
 
