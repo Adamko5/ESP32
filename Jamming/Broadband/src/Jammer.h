@@ -15,7 +15,7 @@ class Jammer {
 
   static constexpr int MaxTransceivers = 5;
   static constexpr int MaxChannels = 25;
-  static constexpr uint32_t JamDurationMs = 100;
+  static constexpr uint32_t JamDurationMs = 150;
   static constexpr uint32_t MinChannel = 1;
   static constexpr uint32_t MaxChannel = 25;
 
@@ -33,7 +33,7 @@ class Jammer {
   void jam();
 
  private:
-  static constexpr uint32_t SessionDurationMs = 30 * 1000UL;
+  static constexpr uint32_t SessionDurationMs = 45 * 1000UL;
   static bool continueRadioWork(void* context);
 
   uint8_t getRandomChannel() const;

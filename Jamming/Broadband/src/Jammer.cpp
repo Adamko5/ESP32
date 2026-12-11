@@ -74,7 +74,7 @@ bool Jammer::setActiveCount(uint8_t count) {
   }
 
   if (stopIfRequested()) return false;
-  nextJamMs = millis() + 50UL;
+  nextJamMs = millis() + JamDurationMs;
   return true;
 }
 

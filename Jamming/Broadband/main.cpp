@@ -107,5 +107,5 @@ void loop() {
     if (!jammer.isJamming()) clearSessionInput();
   }
 
-  delay(50);
+  delay(JamDurationMs);
 }
