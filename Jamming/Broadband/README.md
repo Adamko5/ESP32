@@ -18,13 +18,29 @@ TBD general theory
 
 ### Build
 
-1. **Broadboard** with a **Power Module**
-2. Connect **Microcontroller** to to power
-3. Connect **Switch On/OFF**
-4. TBD
+1. **Breadboard** with **Power Module**
+2. Mount **ESP32-WROOM-32** on breadboard
+3. Wire **switch** to power rail
+4. Connect **5× nRF24L01+** (PA/LNA) via SPI
+   - One MOSI, one CLK, one CE each
+   - All CSN tied together
+5. Connect **SSD1306 OLED** for status
+6. Ground all components together
+
+---
+
+### Code
+
+- Set up code to control how many nRFs blast
+- Each transceiver gets unique channel(s)
+- Microcontroller generates noise across frequency range
+- Random burst timing and patterns
 
 ---
 
 ## Test
 
-TBD how to test, values, outcomes
+1. Power on, verify OLED shows status
+2. Listen for continuous white noise
+3. Use Wi-Fi analyzer app to see signal interference
+4. Check coverage area with handheld device
