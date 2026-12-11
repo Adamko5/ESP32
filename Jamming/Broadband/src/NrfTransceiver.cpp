@@ -60,11 +60,13 @@ bool NrfTransceiver::setChannel(uint8_t channel, ContinueWork continueWork, void
     }
     
     if (byteIdx < sizeof(spiCmd) - 1) {
+      if (!continueWork(context)) return false;
       digitalWrite(cePin, HIGH);       // Pulse CE between bytes
       delayMicroseconds(50);
     }
   }
   
+  if (!continueWork(context)) return false;
   digitalWrite(cePin, HIGH);           // End with CE high
   return true;
 }
