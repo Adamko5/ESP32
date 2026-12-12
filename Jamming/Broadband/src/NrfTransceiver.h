@@ -3,23 +3,34 @@
 #include <cstddef>
 #include <cstdint>
 
-// SPI pin definitions for ESP32-WROOM-32 with multiple nRF24L01+ transceivers
-// ESP32-WROOM-32 pinout (avoid GPIO 6,7,44 - flash memory uses them):
-#define SPI_SCK_BASE 18  // Multiple nRF24L01+ share SCK via chip-select multiplexing
-#define SPI_MOSI_PIN 23  // Single MOSI for shared clock/data line
-// CE pin assignments per hardware wiring diagram: GPIOs that don't conflict with flash
-static const uint8_t CE_PINS[] = {5, 13, 14, 15, 16};  // Avoid 6,7 (flash clk/data), 44 (doesn't exist)
+// SPI pin definitions for ESP32-WROOM-32 with up to 3 nRF24L01+ transceivers
+// Final Corrected Pin Plan:
+// Radio 1: MOSI=GPIO23, SCK=GPIO18, MISO=GPIO19, CSN=GPIO26, CE=GPIO25
+// Radio 2: MOSI/SCK/MISO (shared), CSN=GPIO27, CE=GPIO33
+// Radio 3: MOSI/SCK/MISO (shared), CSN=GPIO32, CE=GPIO22
+
+// Shared SPI pins for all radios
+#define SPI_MOSI_PIN 23
+#define SPI_SCK_PIN 18
+#define SPI_MISO_PIN 19
+
+// Per-radio chip select and enable pins
+static const uint8_t RADIO_CSN_PINS[] = {26, 27, 32};  // Radio 1, 2, 3 CSN
+static const uint8_t RADIO_CE_PINS[] = {25, 33, 22};   // Radio 1, 2, 3 CE
 
 class NrfTransceiver {
  public:
   using ContinueWork = bool (*)(void*);
 
-  void begin(uint8_t mosi, uint8_t clk, uint8_t ce);
+  // Constructor with optional radio index (0=Radio1/CSN26, 1=Radio2/CSN27, 2=Radio3/CSN32)
+  explicit NrfTransceiver(uint8_t index = UINT8_MAX);
+
+  void begin(ContinueWork continueWork, void* context);
   void start();
   bool isRunning() const { return running; }
   void stop();
   
-  // Send packet once
+  // Send packet once (uses hardware SPI)
   void sendPacket(const void* data, size_t len, ContinueWork continueWork, void* context);
   
   // Start continuous transmission mode (keeps sending packets)
@@ -31,13 +42,11 @@ class NrfTransceiver {
 
  public:
   // Pin accessors (needed by Jammer for noise generation)
-  uint8_t getMosiPin() const { return mosiPin; }
-  uint8_t getClkPin() const { return clkPin; }
+  uint8_t getCsPin() const { return csnPin; }
   uint8_t getCePin() const { return cePin; }
 
  private:
-  uint8_t mosiPin = -1;
-  uint8_t clkPin = -1;
-  uint8_t cePin = -1;
+  uint8_t csnPin = UINT8_MAX;  // Chip select pin (only for index >= 1)
+  uint8_t cePin = UINT8_MAX;    // Chip enable pin
   bool running = false;
 };

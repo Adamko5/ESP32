@@ -18,16 +18,36 @@ TBD general theory
 
 ### Config
 
-- Set **JAMMERS_COUNT** in PlatformIO.ini build_flags (1-5)
+- Set **JAMMERS_COUNT** in PlatformIO.ini build_flags (1, 2, or 3 maximum)
 - Change at runtime via Serial: type `a`, enter new count (1-current max)
 
-### Build
+---
+
+## Hardware Pin Configuration (Final Plan for 3 Radios)
+
+### Pin Assignments
+
+| Radio | MOSI  | SCK   | MISO  | CSN    | CE     |
+|-------|-------|-------|-------|--------|--------|
+| Radio 1 | GPIO 23 | GPIO 18 | GPIO 19 | GPIO 26 | GPIO 25 |
+| Radio 2 | Shared| Shared | Shared | GPIO 27 | GPIO 33 |
+| Radio 3 | Shared| Shared | Shared | GPIO 32 | GPIO 22 |
+
+### Wiring Notes
+
+- **Hardware SPI** is used (not software bit-banging)
+- All radios share MOSI (GPIO 23), SCK (GPIO 18), and MISO (GPIO 19)
+- Each radio has its own CSN pin to multiplex them on the shared SPI bus
+- Individual CE pins allow independent enable/disable control
+
+### Breadboard Setup
 
 1. **Breadboard** with **Power Module**
 2. Mount **ESP32-WROOM-32** on breadboard
-3. Wire **5× nRF24L01+** (PA/LNA) via SPI
-   - MOSI shared to GPIO 23, CLK alternates between GPIO 18 and 19
-   - CE pins: GPIO 5, 13, 14, 15, 16 (avoiding GPIO 6,7 which are flash memory lines on WROOM-32)
+3. Wire **up to 3× nRF24L01+** (PA/LNA) via SPI:
+   - **Radio 1**: MOSI→GPIO23, CLK→GPIO18, CE→GPIO25, SS/CSN→GPIO26
+   - **Radio 2**: MOSI→GPIO23, CLK→GPIO18, CE→GPIO33, SS/CSN→GPIO27
+   - **Radio 3**: MOSI→GPIO23, CLK→GPIO18, CE→GPIO22, SS/CSN→GPIO32
 4. Wire **switch** to power rail
 5. Connect **SSD1306 OLED** (optional status)
 
@@ -60,7 +80,7 @@ Then in Serial monitor:
 
 ### Auto-stop
 
-The firmware checks the 30-second cutoff from the start command, including during radio setup and while waiting at the count prompt. Changing the count keeps the original deadline. The cutoff and manual stop rely on the firmware reaching a stop check. They cannot interrupt a stalled hardware call or confirm RF shutdown.
+The firmware checks the 45-second cutoff from the start command, including during radio setup and while waiting at the count prompt. Changing the count keeps the original deadline. The cutoff and manual stop rely on the firmware reaching a stop check. They cannot interrupt a stalled hardware call or confirm RF shutdown.
 
 ---
 

@@ -2,24 +2,31 @@
 #include <Arduino.h>
 #include <SPI.h>
 #include <cstring>
-#include <cstdlib>
+
+Jammer::Jammer(StopRequest stopRequested) : stopRequested(stopRequested) {
+  // Initialize transceivers with their index (0, 1, or 2)
+  for (int i = 0; i < MaxTransceivers; ++i) {
+    transceivers[i] = NrfTransceiver(static_cast<uint8_t>(i));
+  }
+}
 
 void Jammer::begin() {
-  // Initialize SPI for all transceivers (they share MOSI)
-  SPI.begin();
+  // Initialize hardware SPI with shared MOSI/SCK/MISO
+  SPI.begin();  // Uses default pins: SCK=18, MOSI=23, MISO=19
   
-  // Initialize all transceiver objects with their respective pin configurations
-  // ESP32-WROOM-32: avoid GPIO 6,7,44 (flash memory uses them)
-  // CE pins use: 5, 13, 14, 15, 16 (avoiding 6,7 flash pins and non-existent 44)
-  uint8_t ceIndex = 0;
+  Serial.println("Initializing nRF transceivers...");
+  Serial.printf("Configured transceivers: %d (max supported: %d)\n", 
+                Jammer::getTransceiverCount(), MaxTransceivers);
+
+  // Initialize all transceiver objects
   for (int i = 0; i < Jammer::MaxTransceivers; ++i) {
-    // Alternate clock pins to avoid hardware SPI limitations
-    uint8_t clkPin = (i % 2 == 0) ? SPI_SCK_BASE : 19;  // 18 or 19 for clock
+    Serial.printf("  Radio %d: CSN=GPIO%d, CE=GPIO%d\n", 
+                  i + 1, RADIO_CSN_PINS[i], RADIO_CE_PINS[i]);
     
-    uint8_t cePin = CE_PINS[ceIndex++];
-    
-    transceivers[i].begin(SPI_MOSI_PIN, clkPin, cePin);
+    transceivers[i].begin(continueRadioWork, this);
   }
+  
+  Serial.printf("Ready. Type 's' to start jamming.\n");
 }
 
 uint8_t Jammer::getRandomChannel() const {
@@ -27,7 +34,7 @@ uint8_t Jammer::getRandomChannel() const {
 }
 
 void Jammer::sendNoise(uint8_t txIndex, uint8_t channel) {
-  if (txIndex >= Jammer::MaxTransceivers) return;
+  if (txIndex >= MaxTransceivers) return;
 
   NrfTransceiver& tx = transceivers[txIndex];
 
@@ -62,16 +69,21 @@ void Jammer::startJamming(uint8_t count) {
 
 bool Jammer::setActiveCount(uint8_t count) {
   if (stopIfRequested()) return false;
-  if (count < 1 || count > getTransceiverCount()) {
-    stop("--- Stopped: invalid transceiver count ---");
-    return false;
-  }
+  
+  // Clamp to maximum available transceivers
+  uint8_t maxActive = getTransceiverCount();
+  if (count < 1) count = 1;
+  if (count > maxActive) count = maxActive;
 
   stopTransceivers();
   numTransceivers = count;
+  
+  Serial.printf("Activating %d transceiver(s)\n", numTransceivers);
+  
   for (uint8_t i = 0; i < count; ++i) {
     if (stopIfRequested()) return false;
     if (!transceivers[i].setChannel(getRandomChannel(), continueRadioWork, this)) {
+      Serial.printf("Warning: Failed to set channel on radio %d\n", i + 1);
       if (jamming) stop("--- Stopped: radio setup aborted ---");
       return false;
     }
@@ -79,6 +91,7 @@ bool Jammer::setActiveCount(uint8_t count) {
 
   if (stopIfRequested()) return false;
   nextJamMs = millis() + JamDurationMs;
+  Serial.printf("Jamming active on %d channel(s)\n", numTransceivers);
   return true;
 }
 
@@ -93,17 +106,18 @@ void Jammer::stopTransceivers() {
   for (uint8_t i = 0; i < numTransceivers; ++i) {
     transceivers[i].stop();
   }
+  Serial.printf("Stopped %d transceiver(s)\n", numTransceivers);
 }
 
 void Jammer::jam() {
   if (stopIfRequested()) return;
-  const uint32_t now = millis();
-  if (static_cast<int32_t>(now - nextJamMs) <= 0) return;
-
+  
+  // Cycle through all active radios sequentially
   for (uint8_t i = 0; i < numTransceivers; ++i) {
     if (stopIfRequested()) return;
     sendNoise(i, getRandomChannel());
   }
+  
   nextJamMs = millis() + JamDurationMs;
 }
 
@@ -111,7 +125,7 @@ bool Jammer::stopIfRequested() {
   if (!jamming) return true;
 
   if (static_cast<uint32_t>(millis() - sessionStartedMs) >= SessionDurationMs) {
-    stop("--- Stopped: 30-second cutoff ---");
+    stop("--- Stopped: 45-second cutoff ---");
   } else if (stopRequested()) {
     stop("--- Stop requested ---");
   }

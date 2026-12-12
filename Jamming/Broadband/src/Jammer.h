@@ -4,26 +4,26 @@
 #include "NrfTransceiver.h"
 
 // Default number of transceivers - set this to how many you'll use max
-// Options: 1, 2, 3, 4, or 5 (all)
+// Options: 1, 2, or 3 (maximum supported)
 #ifndef JAMMERS_COUNT
-#define JAMMERS_COUNT 1
+#define JAMMERS_COUNT 3
 #endif
 
 class Jammer {
  public:
   using StopRequest = bool (*)();
 
-  static constexpr int MaxTransceivers = 5;
+  static constexpr int MaxTransceivers = 3;
   static constexpr int MaxChannels = 25;
   static constexpr uint32_t JamDurationMs = 150;
   static constexpr uint32_t MinChannel = 1;
   static constexpr uint32_t MaxChannel = 25;
 
   static_assert(JAMMERS_COUNT >= 1 && JAMMERS_COUNT <= MaxTransceivers,
-                "JAMMERS_COUNT must be between 1 and 5");
+                "JAMMERS_COUNT must be between 1 and 3");
   static constexpr uint8_t getTransceiverCount() { return JAMMERS_COUNT; }
 
-  explicit Jammer(StopRequest stopRequested) : stopRequested(stopRequested) {}
+  explicit Jammer(StopRequest stopRequested);
 
   void begin();
   void startJamming(uint8_t numTransceivers);

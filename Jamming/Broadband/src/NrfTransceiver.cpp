@@ -1,22 +1,22 @@
 #include "NrfTransceiver.h"
 #include <Arduino.h>
 #include <SPI.h>
-#include <Wire.h>
 
-void NrfTransceiver::begin(uint8_t mosi, uint8_t clk, uint8_t ce) {
-  mosiPin = mosi;
-  clkPin = clk;
-  cePin = ce;
+// NrfTransceiver constructor initializes with radio index
+NrfTransceiver::NrfTransceiver(uint8_t index) {
+  this->csnPin = (index < 3) ? RADIO_CSN_PINS[index] : UINT8_MAX;
+  this->cePin = (index < 3) ? RADIO_CE_PINS[index] : UINT8_MAX;
+}
 
-  pinMode(mosiPin, OUTPUT);
-  pinMode(clkPin, OUTPUT);
+void NrfTransceiver::begin(ContinueWork continueWork, void* context) {
+  pinMode(csnPin, OUTPUT);
   pinMode(cePin, OUTPUT);
 
-  // Initialize CE to LOW (standby mode)
+  // Initialize CSN to HIGH (inactive state), CE to LOW (standby mode)
+  digitalWrite(csnPin, HIGH);
   digitalWrite(cePin, LOW);
-  delayMicroseconds(100);
   
-  // Note: SPI.begin() is called in main.cpp Jammer::begin()
+  delayMicroseconds(100);
 }
 
 void NrfTransceiver::start() {
@@ -28,60 +28,88 @@ void NrfTransceiver::start() {
 
 void NrfTransceiver::stop() {
   running = false;
+  // Reset both CE and CSN to inactive states to avoid bus conflicts
   if (cePin != UINT8_MAX) {
     digitalWrite(cePin, LOW);
   }
+  if (csnPin != UINT8_MAX) {
+    digitalWrite(csnPin, HIGH);
+  }
 }
 
-// Set operating channel (1-25 for 2.4 GHz ISM band)
+// Set operating channel (1-25 for 2.4 GHz ISM band) using hardware SPI
 bool NrfTransceiver::setChannel(uint8_t channel, ContinueWork continueWork, void* context) {
-  if (channel < 1 || channel > 25 || !continueWork(context)) return false;
+  if (channel < 1 || channel > 25) return false;
   
-  // nRF24L01+ channel frequency mapping:
-  // Channel byte = channel + 2 for channels 1-25
   uint8_t freqByte = (channel <= 25) ? (channel + 2) : 25;
   
+  // Check for abort at start before deselecting
   if (!continueWork(context)) return false;
-  digitalWrite(cePin, LOW);         // Pull CE low before data
+  
+  digitalWrite(csnPin, LOW);         // Pull CSN low to activate this chip
   
   // nRF24L01+ RF_CH command: write address (0x6B) + channel byte
   uint8_t spiCmd[2] = {0x6B, freqByte};
   
   for (size_t byteIdx = 0; byteIdx < sizeof(spiCmd); ++byteIdx) {
-    // Write one complete byte at a time while CE is low
+    // Check for abort before each bit transfer
+    if (!continueWork(context)) return false;
+    
     for (int bit = 7; bit >= 0; --bit) {
-      digitalWrite(mosiPin, (spiCmd[byteIdx] >> bit) & 1);
-      digitalWrite(clkPin, HIGH);
-      delayMicroseconds(5);
-      digitalWrite(clkPin, LOW);
+      // Check for abort before setting CE low
+      if (!continueWork(context)) return false;
       
-      // Check for abort request after each bit
+      bool mosiValue = (spiCmd[byteIdx] >> bit) & 1;
+      
+      // Transfer one bit using hardware SPI with proper CS/CE handling
+      digitalWrite(cePin, LOW);
+      
+      if (!continueWork(context)) return false;
+      
+      // Deselect during bit transfer to prevent bus conflicts
+      digitalWrite(csnPin, HIGH);
+      
+      // Transfer one byte via hardware SPI (ESP32 does MSB-first)
+      SPI.transfer(mosiValue ? 0xFF : 0x00);
+      
       if (!continueWork(context)) return false;
     }
     
     if (byteIdx < sizeof(spiCmd) - 1) {
+      // Check stop condition before raising CE
       if (!continueWork(context)) return false;
-      digitalWrite(cePin, HIGH);       // Pulse CE between bytes
+      
+      digitalWrite(cePin, HIGH);       // Deselect before pause
       delayMicroseconds(50);
     }
   }
   
-  if (!continueWork(context)) return false;
-  digitalWrite(cePin, HIGH);           // End with CE high
+  digitalWrite(csnPin, HIGH);           // Deselect after successful setup for shared bus
   return true;
 }
 
+// Send packet once using hardware SPI
 void NrfTransceiver::sendPacket(const void* data, size_t len,
                                 ContinueWork continueWork, void* context) {
-  if (!mosiPin || !clkPin || !running) return;
+  if (!running || cePin == UINT8_MAX) return;
   
   for (size_t i = 0; i < len; ++i) {
+    // Check for abort before each byte transfer
     if (!continueWork(context)) return;
-    digitalWrite(mosiPin, ((const uint8_t*)data)[i]);
     
-    digitalWrite(clkPin, HIGH);
-    delayMicroseconds(10);
-    digitalWrite(clkPin, LOW);
+    // Select this chip by pulling CSN low
+    digitalWrite(csnPin, LOW);
+    
+    // Check stop condition before data transfer
+    if (!continueWork(context)) {
+      digitalWrite(csnPin, HIGH);
+      return;
+    }
+    
+    SPI.transfer(static_cast<const uint8_t*>(data)[i]);
+    
+    // Deselect after each byte to avoid bus conflicts on multi-radio setup
+    digitalWrite(csnPin, HIGH);
   }
 }
 
