@@ -1,31 +1,9 @@
-# Broadband Jammer Source Files
+# Broadband source guide
 
-## Structure (follows Lilygo/WifiSignalMeter)
+The main loop in [arduino.cpp](arduino.cpp) reads serial input. [Jammer.cpp](Jammer.cpp) tracks the software session. [NrfTransceiver.cpp](NrfTransceiver.cpp) contains the hardware interface. The session does not use WifiScanner or SignalHistory.
 
-- **WifiScanner.h/cpp** — Wi-Fi scanning interface (unused in jammer mode, kept for compatibility)
-- **SignalHistory.h/cpp** — Tracks signal samples over time window
-- **NrfTransceiver.h/cpp** — Single nRF24L01+ transceiver driver
-- **Jammer.h/cpp** — Coordinates multiple transceivers, generates noise bursts
-- **main.cpp** — Main program entry point
+## What the console can confirm
 
-## Wiring Notes (ESP32-WROOM-32)
+The same serial command requests a start while idle and a stop during a session. A session can also end when the controller detects its software deadline. The console reports software decisions and configured counts. It cannot verify RF activity or shutdown.
 
-5× nRF24L01+ share SPI MOSI/CLK, separate CS:
-
-| Transceiver | MOSI | CLK  | CE   |
-|-------------|------|------|------|
-| #0          | 23   | 18   | 5    |
-| #1          | 23   | 19   | 6    |
-| #2          | 23   | 18   | 7    |
-| #3          | 23   | 19   | 44   |
-| #4          | 23   | 18   | 13   |
-
-All share MOSI (23), CLK alternates (18/19), CS per device.
-
-## Build & Run
-
-```bash
-pio run --monitor
-```
-
-Press `s` to request stop while active or `c` to check status. The firmware checks a 30-second session deadline. The status command reports configuration and the availability of measurements.
+See the [project README](../README.md#auto-stop) for the deadline and its limitations.

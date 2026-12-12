@@ -18,8 +18,8 @@ void showStatus() {
   Serial.printf("  Radio 2: CSN=GPIO27, CE=GPIO33 (MOSI/SCK/MISO shared)\n");
   Serial.printf("  Radio 3: CSN=GPIO32, CE=GPIO22 (MOSI/SCK/MISO shared)\n");
   Serial.println("Measured RSSI: unavailable");
-  Serial.println("Radio activity and channels: active in jam mode");
-  Serial.println("Session timeout: 45 seconds from start command");
+  Serial.println("RF activity and shutdown are unverified");
+  Serial.println("Software deadline: 45 seconds from start, checked by polling");
   Serial.println("-----------------------------------------");
 }
 

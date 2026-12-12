@@ -26,7 +26,7 @@ void Jammer::begin() {
     transceivers[i].begin(continueRadioWork, this);
   }
   
-  Serial.printf("Ready. Type 's' to start jamming.\n");
+  Serial.printf("Controller idle. Radio state unverified.\n");
 }
 
 uint8_t Jammer::getRandomChannel() const {
@@ -84,14 +84,14 @@ bool Jammer::setActiveCount(uint8_t count) {
     if (stopIfRequested()) return false;
     if (!transceivers[i].setChannel(getRandomChannel(), continueRadioWork, this)) {
       Serial.printf("Warning: Failed to set channel on radio %d\n", i + 1);
-      if (jamming) stop("--- Stopped: radio setup aborted ---");
+      if (jamming) stop("--- Session ended: radio setup aborted ---");
       return false;
     }
   }
 
   if (stopIfRequested()) return false;
   nextJamMs = millis() + JamDurationMs;
-  Serial.printf("Jamming active on %d channel(s)\n", numTransceivers);
+  Serial.printf("Configured transceivers: %d. RF activity unverified.\n", numTransceivers);
   return true;
 }
 
@@ -106,7 +106,7 @@ void Jammer::stopTransceivers() {
   for (uint8_t i = 0; i < numTransceivers; ++i) {
     transceivers[i].stop();
   }
-  Serial.printf("Stopped %d transceiver(s)\n", numTransceivers);
+  Serial.printf("Stop requested for %d transceiver(s). RF shutdown unverified.\n", numTransceivers);
 }
 
 void Jammer::jam() {
@@ -125,7 +125,7 @@ bool Jammer::stopIfRequested() {
   if (!jamming) return true;
 
   if (static_cast<uint32_t>(millis() - sessionStartedMs) >= SessionDurationMs) {
-    stop("--- Stopped: 45-second cutoff ---");
+    stop("--- Session ended: 45-second software deadline reached ---");
   } else if (stopRequested()) {
     stop("--- Stop requested ---");
   }
