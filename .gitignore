@@ -1,3 +1,6 @@
 .idea
 /Lilygo/WifiSignalMeter/build/
-ExternalFirmware
+/ExternalFirmware/*
+!/ExternalFirmware/README.md
+/ExternalTools/*
+!/ExternalTools/README.md
