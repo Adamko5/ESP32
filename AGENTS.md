@@ -1,1 +1,2 @@
-Create or update a Design Electronics design for every custom hardware build using the [Custom Build Designer skill](.agents/skills/custom-build-designer/SKILL.md).
+- Follow [Development Practices](.agents/skills/development-practices/SKILL.md) when working on firmware.
+- Create or update a Design Electronics design for every custom hardware build using the [Custom Build Designer skill](.agents/skills/custom-build-designer/SKILL.md).
