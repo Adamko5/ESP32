@@ -1,2 +1,3 @@
+- Before planning wiring or writing board-specific firmware, read the matching device references linked from [my hardware inventory](my-hardware.md). Check the board revision and pin conflicts.
 - Follow [Development Practices](.agents/skills/development-practices/SKILL.md) when working on firmware.
 - Create or update a Design Electronics design for every custom hardware build using the [Custom Build Designer skill](.agents/skills/custom-build-designer/SKILL.md).

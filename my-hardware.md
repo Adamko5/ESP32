@@ -2,13 +2,13 @@
 
 ## Microcontrollers
 
-### ESP32-WROOM-32 Development Board
+### [ESP32-WROOM-32 Development Board](hardware/esp32-wroom-32.md)
 - Dual-core Xtensa processor, 240 MHz
 - 2.4 GHz Wi-Fi 4
 - Bluetooth Classic and Bluetooth Low Energy
 - USB-C with CH340C USB-to-serial controller
 
-### ESP32-C6-DevKitC-1-N8
+### [ESP32-C6-DevKitC-1-N8](hardware/esp32-c6-devkitc-1-n8.md)
 - Single-core RISC-V processor, 160 MHz
 - 8 MB flash memory
 - 2.4 GHz Wi-Fi 6
@@ -18,7 +18,7 @@
 
 ## Portable Wireless Device
 
-### LILYGO T-Embed CC1101 Plus
+### [LILYGO T-Embed CC1101 Plus](hardware/lilygo-t-embed-cc1101-plus.md)
 - ESP32-S3 microcontroller
 - 2.4 GHz Wi-Fi and Bluetooth LE
 - CC1101 sub-GHz transceiver
