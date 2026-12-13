@@ -4,8 +4,8 @@
 
 // NrfTransceiver constructor initializes with radio index
 NrfTransceiver::NrfTransceiver(uint8_t index) {
-  this->csnPin = (index < 3) ? RADIO_CSN_PINS[index] : UINT8_MAX;
-  this->cePin = (index < 3) ? RADIO_CE_PINS[index] : UINT8_MAX;
+  this->csnPin = (index < 5) ? RADIO_CSN_PINS[index] : UINT8_MAX;
+  this->cePin = (index < 5) ? RADIO_CE_PINS[index] : UINT8_MAX;
 }
 
 void NrfTransceiver::begin(ContinueWork continueWork, void* context) {
