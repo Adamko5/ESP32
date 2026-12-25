@@ -48,7 +48,7 @@ void begin() {
   }
   SPI.begin(SpiClock, SpiMiso, SpiMosi, DisplayCs);
   screen.init(170, 320);
-  screen.setRotation(3);
+  screen.setRotation(1);  // Landscape with the dial on the right.
   screen.setTextWrap(false);
   screen.fillScreen(Background);
   // A steady high enables the AW9364 backlight at its initial brightness.

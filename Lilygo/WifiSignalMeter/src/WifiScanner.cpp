@@ -8,9 +8,11 @@ void WifiScanner::begin() {
   WiFi.mode(WIFI_STA);
 }
 
-void WifiScanner::start() {
+void WifiScanner::start(uint8_t channel) {
   // Scan asynchronously and listen for beacons without joining the network.
-  resultCount = WiFi.scanNetworks(true, false, true, 120);
+  scanChannel = channel;
+  const uint32_t dwellMs = coversAllChannels() ? 120 : 240;
+  resultCount = WiFi.scanNetworks(true, false, true, dwellMs, scanChannel);
   scanPending = true;
 }
 
@@ -33,15 +35,16 @@ int WifiScanner::readAccessPoints(AccessPoint* networks, int capacity) const {
     name.toCharArray(network.name, sizeof(network.name));
     std::memcpy(network.bssid, bssid, sizeof(network.bssid));
     network.rssi = static_cast<int16_t>(WiFi.RSSI(i));
+    network.channel = static_cast<uint8_t>(WiFi.channel(i));
   }
   return count;
 }
 
-std::optional<int16_t> WifiScanner::readRssi(const uint8_t (&targetBssid)[6]) const {
+std::optional<SignalReading> WifiScanner::readSignal(const uint8_t (&targetBssid)[6]) const {
   for (int i = 0; i < resultCount && i <= UINT8_MAX; ++i) {
     const uint8_t* bssid = WiFi.BSSID(i);
     if (bssid && std::memcmp(bssid, targetBssid, sizeof(targetBssid)) == 0) {
-      return static_cast<int16_t>(WiFi.RSSI(i));
+      return SignalReading{static_cast<int16_t>(WiFi.RSSI(i)), static_cast<uint8_t>(WiFi.channel(i))};
     }
   }
   return std::nullopt;

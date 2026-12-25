@@ -7,7 +7,7 @@
 
 class SignalHistory {
  public:
-  static constexpr uint32_t SampleIntervalMs = 5000;
+  static constexpr uint32_t SampleIntervalMs = 1000;
   static constexpr uint32_t WindowMs = 5 * 60 * 1000;
 
   struct Sample {

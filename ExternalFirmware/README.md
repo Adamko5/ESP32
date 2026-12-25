@@ -47,6 +47,11 @@
 - Wi-Fi and BLE assessment with detailed Wireshark exports
 - ESP-IDF native, Meshtastic and MeshCore support on select boards
 
+## [LibreFido](https://github.com/Felix3322/esp32-yubikey5c)
+
+- ESP32-S3 USB security key like a YubiKey
+- Free key backup to a password-locked file
+
 ## [MeshCore](https://github.com/meshcore-dev/MeshCore)
 
 - Off-grid LoRa mesh messaging and multi-hop routing

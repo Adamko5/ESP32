@@ -1,5 +1,6 @@
 #include <Arduino.h>
 
+#include "src/BatteryCharger.h"
 #include "src/MeterDisplay.h"
 #include "src/SignalHistory.h"
 #include "src/WifiScanner.h"
@@ -10,6 +11,7 @@ constexpr uint8_t EncoderB = 5;
 constexpr uint8_t EncoderClick = 0;
 constexpr uint8_t SideButton = 6;
 constexpr int MaxNetworks = 48;
+constexpr uint8_t MissesBeforeChannelSearch = 3;
 
 class PushButton {
  public:
@@ -44,7 +46,9 @@ static AccessPoint target;
 static int networkCount = 0;
 static int selected = 0;
 static bool tracking = false;
+static bool chargerReady = false;
 static uint32_t scanStarted = 0;
+static uint8_t missedReadings = 0;
 static uint8_t lastEncoder = 0;
 static int8_t encoderSteps = 0;
 
@@ -74,18 +78,32 @@ static void showScanningPicker() {
 static void startScan(uint32_t now) {
   scanStarted = now;
   if (!tracking) showScanningPicker();
-  scanner.start();
+  scanner.start(tracking ? target.channel : 0);
 }
 
 static void finishScan(uint32_t now) {
   if (tracking) {
-    auto rssi = scanner.readRssi(target.bssid);
+    std::optional<int16_t> rssi;
+    if (const auto reading = scanner.readSignal(target.bssid)) {
+      rssi = reading->rssi;
+      target.channel = reading->channel;
+      missedReadings = 0;
+    } else if (target.channel != 0 && ++missedReadings >= MissesBeforeChannelSearch) {
+      // The AP may have moved to another channel. Search all channels until it returns.
+      target.channel = 0;
+    }
     history.record(now, rssi);
-    const char* status = "Sampling every 5 s";
+    const char* status = "Sampling every 1 s";
     if (scanner.failed()) status = "Scan failed. Retrying shortly.";
     else if (!rssi) status = "Access point out of view";
     MeterDisplay::drawMeter(target, rssi, history, now, status);
   } else {
+    if (!scanner.coversAllChannels()) {
+      // Back was pressed during a tracking scan. Populate the picker with a full scan.
+      scanner.releaseResults();
+      startScan(now);
+      return;
+    }
     networkCount = scanner.readAccessPoints(networks, MaxNetworks);
     selected = 0;
     const char* status = nullptr;
@@ -97,7 +115,16 @@ static void finishScan(uint32_t now) {
 }
 
 void setup() {
+  Serial.begin(115200);
+  chargerReady = BatteryCharger::configure();
   MeterDisplay::begin();
+  if (!chargerReady) {
+    Serial.println("Battery charger setup failed. Unplug USB and restart.");
+    MeterDisplay::drawPicker(networks, 0, 0, "Charger setup failed. Unplug USB and restart.");
+    return;
+  }
+  Serial.printf("Wi-Fi Signal Meter ready. Sample interval: %lu ms. Battery charge limit: at most 640 mA.\n",
+                static_cast<unsigned long>(SignalHistory::SampleIntervalMs));
   pinMode(EncoderA, INPUT_PULLUP);
   pinMode(EncoderB, INPUT_PULLUP);
   lastEncoder = readEncoder();
@@ -108,6 +135,10 @@ void setup() {
 }
 
 void loop() {
+  if (!chargerReady) {
+    delay(250);
+    return;
+  }
   uint32_t now = millis();
   int movement = dialMovement();
   bool choose = dial.pressed(now);
@@ -122,6 +153,7 @@ void loop() {
     if (choose) {
       target = networks[selected];
       tracking = true;
+      missedReadings = 0;
       history.clear();
       MeterDisplay::drawMeter(target, target.rssi, history, now, "Scanning for the first reading...");
       startScan(now);
